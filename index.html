@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1440">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Galline e Trapani">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Galline e Trapani</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1440;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  canvas{display:block;width:100vw;height:100vh;height:100dvh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W, H, DPR;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize', resize); resize();
+
+const facce = { rio: new Image(), lori: new Image() };
+facce.rio.src = 'rio.png'; facce.lori.src = 'lori.png';
+
+// ---------- stato ----------
+let stato = 'menu';           // menu | gioco | fine
+let punti, vite, oggetti, particelle, tempo, prossimo, faccia, flash, record = +localStorage.getItem('gt_record') || 0;
+const P = { x: 0, w: 0, target: null, vx: 0, passo: 0 };
+
+function nuovaPartita(){
+  punti = 0; vite = 3; oggetti = []; particelle = []; tempo = 0; prossimo = 0.6;
+  faccia = 'rio'; flash = 0;
+  P.x = W / 2; P.target = null; P.vx = 0;
+  stato = 'gioco';
+}
+
+// ---------- input ----------
+const tasti = {};
+addEventListener('keydown', e => { tasti[e.key] = true; if ((e.key === ' ' || e.key === 'Enter') && stato !== 'gioco') nuovaPartita(); });
+addEventListener('keyup', e => { tasti[e.key] = false; });
+function puntatore(e){
+  const t = e.touches ? e.touches[0] : e;
+  if (t) P.target = t.clientX;
+}
+cv.addEventListener('pointerdown', e => {
+  if (stato !== 'gioco') { nuovaPartita(); return; }
+  puntatore(e);
+});
+cv.addEventListener('pointermove', e => { if (stato === 'gioco' && (e.buttons || e.pointerType === 'touch')) puntatore(e); });
+cv.addEventListener('touchmove', e => { e.preventDefault(); puntatore(e); }, { passive: false });
+cv.addEventListener('pointerup', () => { P.target = null; });
+
+// ---------- disegno: gallina ----------
+function gallina(x, y, s, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s/40, s/40);
+  // zampe
+  ctx.strokeStyle = '#f0a020'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-6,14); ctx.lineTo(-8,24); ctx.moveTo(6,14); ctx.lineTo(8,24); ctx.stroke();
+  // corpo
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d8d0c0'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(0, 4, 18, 15, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  // coda
+  ctx.beginPath(); ctx.moveTo(-14,-2); ctx.lineTo(-24,-12); ctx.lineTo(-20,4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // ala
+  ctx.fillStyle = '#eee6d6'; ctx.beginPath(); ctx.ellipse(-2, 6, 9, 6, -0.3, 0, Math.PI*2); ctx.fill();
+  // testa
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(12, -12, 9, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  // cresta
+  ctx.fillStyle = '#e8302a';
+  ctx.beginPath(); ctx.arc(9,-22,3.5,0,7); ctx.arc(13,-23,3.5,0,7); ctx.arc(17,-21,3,0,7); ctx.fill();
+  // bargiglio
+  ctx.beginPath(); ctx.ellipse(18,-5,2.5,4,0,0,7); ctx.fill();
+  // becco
+  ctx.fillStyle = '#f6a623'; ctx.beginPath(); ctx.moveTo(20,-13); ctx.lineTo(28,-10); ctx.lineTo(20,-8); ctx.closePath(); ctx.fill();
+  // occhio
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(14,-14,1.8,0,7); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- disegno: trapano ----------
+function trapano(x, y, s, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s/40, s/40);
+  // punta
+  ctx.fillStyle = '#b8c0c8'; ctx.fillRect(14, -6, 14, 4);
+  ctx.strokeStyle = '#7a848e'; ctx.lineWidth = 1.2;
+  for (let i = 16; i < 28; i += 3){ ctx.beginPath(); ctx.moveTo(i,-6); ctx.lineTo(i+2,-2); ctx.stroke(); }
+  // mandrino
+  ctx.fillStyle = '#444'; ctx.fillRect(8, -9, 7, 10);
+  // corpo
+  ctx.fillStyle = '#f2b705';
+  ctx.beginPath(); ctx.roundRect(-22, -13, 32, 18, 6); ctx.fill();
+  ctx.fillStyle = '#222'; ctx.fillRect(-20, -9, 6, 10);
+  // impugnatura
+  ctx.fillStyle = '#2b2b2b';
+  ctx.beginPath(); ctx.moveTo(-12, 4); ctx.lineTo(-2, 4); ctx.lineTo(0, 20); ctx.lineTo(-12, 20); ctx.closePath(); ctx.fill();
+  // grilletto
+  ctx.fillStyle = '#e8302a'; ctx.fillRect(-2, 6, 4, 5);
+  // batteria
+  ctx.fillStyle = '#f2b705'; ctx.beginPath(); ctx.roundRect(-16, 18, 20, 8, 2); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- disegno: omino ----------
+function omino(){
+  const terra = H - 40, fr = Math.min(W, H) * 0.09 + 16;   // raggio faccia
+  const x = P.x, corsa = Math.abs(P.vx) > 20;
+  const gamba = corsa ? Math.sin(P.passo) * 14 : 0;
+  const yFaccia = terra - 70 - fr;
+  ctx.strokeStyle = faccia === 'rio' ? '#2a2f55' : '#7fae8c';
+  ctx.lineCap = 'round'; ctx.lineWidth = 9;
+  // gambe
+  ctx.beginPath();
+  ctx.moveTo(x, terra - 38); ctx.lineTo(x - 10 + gamba, terra);
+  ctx.moveTo(x, terra - 38); ctx.lineTo(x + 10 - gamba, terra);
+  ctx.stroke();
+  // corpo
+  ctx.lineWidth = 16;
+  ctx.beginPath(); ctx.moveTo(x, yFaccia + fr - 4); ctx.lineTo(x, terra - 36); ctx.stroke();
+  // braccia alzate (cesto per prendere)
+  ctx.lineWidth = 8;
+  const bra = corsa ? Math.cos(P.passo) * 6 : 0;
+  ctx.beginPath();
+  ctx.moveTo(x, yFaccia + fr + 8); ctx.lineTo(x - 30, yFaccia + fr - 10 + bra);
+  ctx.moveTo(x, yFaccia + fr + 8); ctx.lineTo(x + 30, yFaccia + fr - 10 - bra);
+  ctx.stroke();
+  // faccia
+  const img = facce[faccia];
+  ctx.save();
+  const sc = 1 + flash * 0.25;
+  ctx.translate(x, yFaccia); ctx.scale(sc, sc);
+  ctx.beginPath(); ctx.arc(0, 0, fr + 3, 0, 7); ctx.fillStyle = faccia === 'rio' ? '#ffd166' : '#8be0a4'; ctx.fill();
+  if (img.complete && img.naturalWidth) ctx.drawImage(img, -fr, -fr, fr*2, fr*2);
+  ctx.restore();
+  P.w = Math.max(fr * 2, 70);
+  P.yPresa = yFaccia;
+  P.r = fr;
+}
+
+// ---------- logica ----------
+function generaOggetto(){
+  const s = 44 + Math.random() * 10;
+  const tipo = Math.random() < 0.5 ? 'gallina' : 'trapano';
+  const vel = 140 + Math.min(tempo * 4, 260) + Math.random() * 60;
+  oggetti.push({ tipo, x: s + Math.random() * (W - s*2), y: -s, s, vy: vel, rot: (Math.random()-.5)*.6, vr: (Math.random()-.5)*3 });
+}
+
+function scoppio(x, y, colore, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 220;
+    particelle.push({ x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 80, t: 0.7, c: colore });
+  }
+}
+
+let ultimo = performance.now();
+function ciclo(ora){
+  const dt = Math.min((ora - ultimo) / 1000, 0.05); ultimo = ora;
+  if (stato === 'gioco') aggiorna(dt);
+  disegna();
+  requestAnimationFrame(ciclo);
+}
+
+function aggiorna(dt){
+  tempo += dt; flash = Math.max(0, flash - dt * 3);
+  // movimento
+  const prima = P.x;
+  const velTast = W * 1.3;
+  if (tasti.ArrowLeft || tasti.a) P.x -= velTast * dt;
+  if (tasti.ArrowRight || tasti.d) P.x += velTast * dt;
+  if (P.target != null) P.x += (P.target - P.x) * Math.min(1, dt * 14);
+  P.x = Math.max(P.w/2, Math.min(W - P.w/2, P.x));
+  P.vx = (P.x - prima) / dt; P.passo += dt * 14;
+
+  // nuovi oggetti
+  prossimo -= dt;
+  if (prossimo <= 0){ generaOggetto(); prossimo = Math.max(0.35, 1.1 - tempo * 0.012) * (0.7 + Math.random()*0.6); }
+
+  for (const o of oggetti){
+    o.y += o.vy * dt; o.rot += o.vr * dt;
+    // presa: contatto con la faccia
+    const dx = o.x - P.x, dy = o.y - P.yPresa;
+    if (!o.via && Math.hypot(dx, dy) < P.r + o.s * 0.45){
+      o.via = true;
+      punti++;
+      const nuova = o.tipo === 'trapano' ? 'lori' : 'rio';
+      if (nuova !== faccia){ faccia = nuova; flash = 1; punti += 2; }
+      scoppio(o.x, o.y, o.tipo === 'trapano' ? '#f2b705' : '#ffffff', 14);
+    } else if (!o.via && o.y > H - 30){
+      o.via = true; vite--;
+      scoppio(o.x, H - 30, '#e8302a', 10);
+      navigator.vibrate && navigator.vibrate(80);
+      if (vite <= 0){
+        stato = 'fine';
+        if (punti > record){ record = punti; localStorage.setItem('gt_record', record); }
+      }
+    }
+  }
+  oggetti = oggetti.filter(o => !o.via);
+  for (const p of particelle){ p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 600*dt; p.t -= dt; }
+  particelle = particelle.filter(p => p.t > 0);
+}
+
+function sfondo(){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1b1440'); g.addColorStop(1, '#4a2a7a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // stelline fisse
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  for (let i = 0; i < 40; i++){ const x = (i * 97.3) % W, y = (i * 53.7) % (H * 0.7); ctx.fillRect(x, y, 2, 2); }
+  // terreno
+  ctx.fillStyle = '#3ba55c'; ctx.fillRect(0, H - 40, W, 40);
+  ctx.fillStyle = '#2d8a4a'; for (let x = 0; x < W; x += 24) ctx.fillRect(x, H - 40, 12, 6);
+}
+
+function testo(t, x, y, size, col, align){
+  ctx.font = `800 ${size}px system-ui, sans-serif`; ctx.textAlign = align || 'center';
+  ctx.lineWidth = Math.max(3, size/7); ctx.strokeStyle = '#120c2c'; ctx.strokeText(t, x, y);
+  ctx.fillStyle = col || '#fff'; ctx.fillText(t, x, y);
+}
+
+function disegna(){
+  sfondo();
+  if (stato === 'menu'){
+    if (!P.x) P.x = W/2;
+    faccia = (Math.floor(performance.now()/900) % 2) ? 'lori' : 'rio';
+    omino();
+    testo('GALLINE', W/2, H*0.16, Math.min(W*0.13, 64), '#ffd166');
+    testo('& TRAPANI', W/2, H*0.16 + Math.min(W*0.11, 54), Math.min(W*0.1, 50), '#f2b705');
+    gallina(W/2 - 70, H*0.36, 54, -0.2); trapano(W/2 + 70, H*0.36, 54, 0.2);
+    testo('Prendi tutto al volo!', W/2, H*0.47, 20);
+    testo('Trapano → Lori · Gallina → Rio', W/2, H*0.47 + 28, 15, '#ddd');
+    testo('Se cade a terra perdi una vita', W/2, H*0.47 + 52, 15, '#ddd');
+    testo('TOCCA PER GIOCARE', W/2, H*0.62 + Math.sin(performance.now()/250)*4, 24, '#8be0a4');
+    if (record) testo('Record: ' + record, W/2, H*0.62 + 40, 18, '#ffd166');
+    return;
+  }
+  for (const o of oggetti) (o.tipo === 'gallina' ? gallina : trapano)(o.x, o.y, o.s, o.rot);
+  omino();
+  for (const p of particelle){ ctx.globalAlpha = Math.max(0, p.t / 0.7); ctx.fillStyle = p.c; ctx.fillRect(p.x-3, p.y-3, 6, 6); }
+  ctx.globalAlpha = 1;
+  // HUD
+  const top = 34;
+  testo(punti, 16, top, 30, '#fff', 'left');
+  testo('❤'.repeat(Math.max(0, vite)), W - 16, top, 26, '#ff5a6e', 'right');
+  testo(faccia === 'rio' ? 'RIO' : 'LORI', W/2, top, 22, faccia === 'rio' ? '#ffd166' : '#8be0a4');
+  if (stato === 'fine'){
+    ctx.fillStyle = 'rgba(10,6,30,.65)'; ctx.fillRect(0, 0, W, H);
+    testo('GAME OVER', W/2, H*0.32, Math.min(W*0.13, 60), '#ff5a6e');
+    testo('Punti: ' + punti, W/2, H*0.32 + 56, 30);
+    testo('Record: ' + record, W/2, H*0.32 + 94, 22, '#ffd166');
+    testo('TOCCA PER RIGIOCARE', W/2, H*0.32 + 150, 22, '#8be0a4');
+  }
+}
+requestAnimationFrame(ciclo);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
