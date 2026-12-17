@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CACTUS AWARDS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Entra, scegli il tuo nome e vota i premi della cena di Natale.">
+<meta property="og:title" content="CACTUS AWARDS">
+<meta property="og:description" content="Entra, scegli il tuo nome e vota.">
+<meta property="og:image" content="https://jaccodo.github.io/galline/cactus-awards/icons/icon-512.png">
+<meta name="theme-color" content="#006f5c">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Solway:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--verde:#006f5c;--scuro:#00473c;--notte:#00382f;--rosa:#f9c5de;--rosso:#c92a3c;--luce:#ffd166;--bianco:#fff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--verde);color:var(--bianco);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Solway,Rockwell,Georgia,serif;font-weight:800;line-height:1.08;margin:0;text-wrap:balance;overflow-wrap:break-word}
+h1{font-size:clamp(34px,10vw,50px)}h2{font-size:25px}h3{font-size:20px}
+p{margin:0}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 18px;font-weight:700;touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--luce);outline-offset:2px}
+.pagina{overflow-x:clip;width:min(100%,620px);min-height:100%;margin:auto;display:flex;flex-direction:column;gap:24px;
+  padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.pagina>div:empty{display:none}
+.testa{display:flex;align-items:center;justify-content:space-between;gap:12px;font:700 18px Solway,Rockwell,serif;color:var(--rosa);min-height:44px}
+.piano{background:none;color:var(--rosa);padding:8px 0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.forte{background:var(--rosa);color:var(--notte)}
+.forte:disabled{background:var(--scuro);color:#9cc5bb}
+.vuoto{background:var(--scuro);color:#fff}
+.centro{text-align:center}
+.sotto{color:#d5ebe5}
+
+/* filo di luci: una lampadina per premio */
+.filo{display:block;width:calc(100% + 36px);margin:-14px -18px -8px;height:auto}
+.accesa{animation:brilla 1.4s ease-in-out infinite alternate}
+@keyframes brilla{from{opacity:.55}to{opacity:1}}
+
+/* attesa */
+.corpo{flex:1;display:flex;flex-direction:column;gap:24px}
+.attesa{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:20px;text-align:center}
+.attesa svg{display:block;width:calc(100% + 36px);margin:0 -18px calc(-28px - env(safe-area-inset-bottom))}
+.attesa .detto{display:grid;gap:12px;padding-top:12px}
+.luce{animation:brilla 1.1s ease-in-out infinite alternate}.luce:nth-child(2n){animation-delay:-.6s}.luce:nth-child(3n){animation-delay:-1s}
+
+/* premio = cartellino del regalo */
+.premio{position:relative;background:var(--rosa);color:var(--notte);border-radius:22px;padding:50px 22px 28px;text-align:center;display:grid;gap:12px;margin-top:26px;transform-origin:50% -20px;animation:cala .7s cubic-bezier(.2,1.3,.4,1)}
+.premio::before{content:"";position:absolute;top:16px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--verde)}
+.premio::after{content:"";position:absolute;top:-66px;left:50%;width:3px;height:92px;margin-left:-1.5px;background:#fff;border-radius:2px}
+.premio .num{font-weight:700;color:var(--rosso)}
+.premio p{font-size:18px}.premio p::first-letter{text-transform:uppercase}
+@keyframes cala{from{transform:translateY(-60px) rotate(-4deg);opacity:0}}
+
+.nomi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nomi button{background:var(--scuro);color:#fff;min-height:60px;font-size:18px;line-height:1.2;padding:10px;overflow-wrap:break-word}
+.nomi button[aria-pressed=true]{background:#fff;color:var(--notte);box-shadow:0 0 0 4px var(--luce)}
+.nomi button:disabled{background:none;box-shadow:inset 0 0 0 2px var(--scuro);color:#a9d0c6}
+.nomi small{display:block;font-weight:600;font-size:14px;opacity:.85}
+.blocco{display:grid;gap:14px}
+.fondo{position:sticky;bottom:0;margin-top:auto;z-index:2;display:flex;gap:10px;background:var(--verde);padding:12px 18px calc(12px + env(safe-area-inset-bottom));margin-inline:-18px;margin-bottom:calc(-28px - env(safe-area-inset-bottom))}
+.corpo:has(.fondo){margin-bottom:calc(-28px - env(safe-area-inset-bottom))}.corpo .fondo{margin-bottom:0}
+.fondo .forte{flex:1;min-height:60px;font:800 20px Solway,Rockwell,serif}
+.fatto{background:#fff;color:var(--notte);border-radius:18px;padding:20px;text-align:center;display:grid;gap:6px}
+
+/* regia */
+.foglio{background:#fff;color:var(--notte);border-radius:20px;padding:20px;display:grid;gap:14px}
+.foglio .sotto{color:#3f665d}
+.foglio input,.foglio textarea,dialog input,dialog textarea{width:100%;min-height:48px;border:2px solid #b9d3cc;border-radius:12px;padding:10px 12px;font-size:16px;color:var(--notte);background:#fff;resize:vertical}
+.foglio form,dialog form{display:grid;gap:10px;margin:0}
+.foglio label,dialog label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.foglio form button[type=submit]{background:var(--verde);color:#fff}
+.riga{display:flex;align-items:center;gap:4px;border-top:1px solid #dbe8e4;padding:6px 0}
+#rListaPremi .riga{flex-wrap:wrap;gap:0 14px}#rListaPremi .riga>div{flex:0 0 100%}#rListaPremi .riga button{padding:6px 0}
+.riga:first-child{border:0}
+.riga>div{flex:1;overflow-wrap:break-word}
+.riga p{font-size:15px;color:#3f665d}
+.riga button{background:none;color:var(--verde);min-height:44px;min-width:40px;padding:6px;font-size:15px}
+.riga button:disabled{opacity:.25}
+.riga .via{color:var(--rosso)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
+.qr{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center}.qr img{width:130px;height:130px}
+.ris{display:flex;flex-direction:column;gap:10px}
+.ris>div{display:grid;grid-template-columns:1fr auto;column-gap:10px;font-weight:700}
+.ris i{grid-column:1/-1;height:14px;border-radius:7px;background:#e3eeeb;overflow:hidden}
+.ris b{display:block;height:100%;border-radius:7px;background:#9db9b1;transition:width .5s}
+.ris .primo b{background:var(--rosso)}.ris .primo{font-size:20px}
+.vince{display:grid;gap:2px;border-top:1px solid #dbe8e4;padding-top:12px}.vince:first-of-type{border:0;padding:0}
+.vince strong{font:800 24px/1.15 Solway,Rockwell,serif;color:var(--rosso)}
+
+dialog{border:0;border-radius:20px;padding:22px;width:min(92vw,440px);color:var(--notte)}
+dialog::backdrop{background:#00261fcc}
+dialog .due{display:flex;flex-direction:row-reverse;gap:10px;margin-top:8px}dialog .due button{flex:1}
+dialog .vuoto{background:#e3eeeb;color:var(--notte)}dialog .forte{background:var(--verde);color:#fff}
+#avviso{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--notte);color:#fff;border-radius:14px;padding:12px 18px;width:max-content;max-width:90vw;z-index:9;text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="pagina" id="carica"><div class="attesa" style="justify-content:center"><div class="detto"><h1>CACTUS AWARDS</h1><p class="sotto" id="carTesto">Accendo le luci…</p></div></div></main>
+
+<main class="pagina" id="gioca" hidden>
+  <div class="testa"><span id="gNome">CACTUS AWARDS</span><span id="gChi"></span></div>
+  <div id="gFilo"></div>
+  <div id="gPremio"></div>
+  <div id="gCorpo" class="corpo"></div>
+</main>
+
+<main class="pagina" id="regia" hidden>
+  <div class="testa"><span>CACTUS AWARDS, regia</span><button class="piano" data-fa="esci">Esci</button></div>
+  <div id="rFilo"></div>
+  <div id="rPremio"></div>
+  <div id="rVoto" class="blocco"></div>
+  <div id="rRisultati"></div>
+  <section class="foglio" id="rPremi">
+    <h2>Premi</h2>
+    <div id="rListaPremi"></div>
+    <form id="fPremio">
+      <label>Titolo del premio<input id="pTitolo" maxlength="120" required autocomplete="off"></label>
+      <label>Descrizione<textarea id="pDescr" rows="2" maxlength="600"></textarea></label>
+      <button type="submit">Aggiungi premio</button>
+    </form>
+    <details><summary>Incolla un elenco intero</summary>
+      <form id="fElenco">
+        <label>Un premio per riga, così: Titolo: descrizione<textarea id="pElenco" rows="6" required></textarea></label>
+        <button type="submit">Aggiungi tutti</button>
+      </form>
+    </details>
+  </section>
+  <section class="foglio" id="rInvitati">
+    <h2>Invitati</h2>
+    <p class="sotto" id="rQuanti"></p>
+    <div id="rListaPersone"></div>
+    <form id="fPersona">
+      <label>Nomi, separati da virgola<input id="nNomi" maxlength="2000" required autocomplete="off"></label>
+      <button type="submit">Aggiungi invitati</button>
+    </form>
+  </section>
+  <section class="foglio" id="rLink">
+    <h2>Falli entrare</h2>
+    <div class="qr"><img src="qr.svg" alt="Codice QR per entrare nel gioco"><div class="blocco">
+      <p>Fai inquadrare il codice, oppure manda il link.</p>
+      <button class="forte" data-fa="link">Condividi il link</button></div></div>
+  </section>
+  <div class="fondo" id="rFondo"></div>
+</main>
+
+<dialog id="dlg"><form method="dialog"><h3 id="dTitolo"></h3><div id="dCorpo" class="blocco"></div>
+  <div class="due"><button class="forte" value="si" id="dSi"></button><button class="vuoto" value="no" formnovalidate>Annulla</button></div></form></dialog>
+<div id="avviso" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
