@@ -262,11 +262,25 @@ function leggiRiga(r) {
 }
 modulo('fPremio', () => aggiungiPremi([{ titolo: $('pTitolo').value.trim(), descrizione: $('pDescr').value.trim() }]));
 modulo('fElenco', () => aggiungiPremi($('pElenco').value.split('\n').map(leggiRiga)));
-modulo('fPersona', async () => {
+async function aggiungiPersone(testo) {
   const da = prossimoOrdine(S.persone), gia = new Set(S.persone.map(p => p.nome.toLowerCase()));
-  const nomi = $('nNomi').value.split(/[,;\n]/).map(n => n.trim().slice(0, 40)).filter(n => n && !gia.has(n.toLowerCase()) && gia.add(n.toLowerCase()));
+  const nomi = testo.split(/[,;\n]/).map(n => n.trim().slice(0, 40)).filter(n => n && !gia.has(n.toLowerCase()) && gia.add(n.toLowerCase()));
   await Promise.all(nomi.map((nome, i) => D.scrivi('natale_persone/' + nuovoId(), { nome, ordine: da + i })));
-});
+}
+modulo('fPersona', () => aggiungiPersone($('nNomi').value));
+
+// Primo ingresso della regia: se il gioco è vuoto, carica l'elenco preparato in natale_regia/elenco
+// (lo legge solo la regia). premi = "Titolo: descrizione" separati da ||, persone = nomi separati da virgola.
+let elencoVisto = false;
+function caricaElenco() {
+  if (elencoVisto || !S.premi || !S.persone) return;
+  elencoVisto = true;
+  if (S.premi.length || S.persone.length) return;
+  const smetti = D.guarda('natale_regia/elenco', e => {
+    queueMicrotask(() => smetti());
+    if (e) fai(async () => { await aggiungiPersone(e.persone); await aggiungiPremi(e.premi.split('||').map(leggiRiga)); });
+  }, console.error);
+}
 
 /* ---------- avvio ---------- */
 // Il proprio voto si segue premio per premio: cambia quando cambiano il premio o il nome.
@@ -278,7 +292,7 @@ function seguiMioVoto() {
   smettiVoto?.(); smettiVoto = null; chiaveVoto = k; S.mioVoto = undefined; S.scelta = null;
   if (k) smettiVoto = D.guarda(k, v => { S.mioVoto = v; disegna(); }, e => { console.error(e); chiaveVoto = undefined; setTimeout(aggiorna, 1500); });
 }
-const aggiorna = () => { seguiMioVoto(); disegna(); };
+const aggiorna = () => { if (D.regia) caricaElenco(); seguiMioVoto(); disegna(); };
 const ascolti = {};
 function seguiVoti() {
   for (const { id } of S.premi) ascolti[id] ??= D.guarda(`natale_premi/${id}/voti`, v => { S.voti[id] = v; disegna(); });
