@@ -158,6 +158,8 @@ function disegnaRegia() {
     ${presi.has(p.id) ? `<button data-fa="libera" data-id="${esc(p.id)}">Libera nome</button>` : ''}
     ${fermo ? `<button class="via" data-fa="togliPersona" data-id="${esc(p.id)}">Togli</button>` : ''}</div>`).join(''));
 
+  $('rAzzera').hidden = f === 'fine' || (fermo && !S.posti.length && !Object.values(S.voti).some(v => v.length));
+
   const off = S.occupato ? 'disabled' : '';
   metti($('rFondo'), f === 'voto'
     ? `${s.n ? `<button class="vuoto" data-fa="indietro" ${off}>Indietro</button>` : ''}<button class="forte" data-fa="next" ${off}>${s.n + 1 < s.tot ? 'Prossimo premio' : 'Chiudi e vedi i vincitori'}</button>`
@@ -214,10 +216,13 @@ const AZIONI = {
   },
   indietro() { fai(() => vaiA(S.stato.n - 1)); },
   async azzera() {
-    if (!await chiedi('Cancellare tutti i voti?', 'Cancella', '<p>Si ricomincia da capo: premi e invitati restano, i voti di questa partita non si possono recuperare.</p>')) return;
+    if (!await chiedi('Azzerare tutto?', 'Azzera', '<p>Si cancellano tutti i voti e ognuno deve riscegliere il suo nome, te compreso. Non si può tornare indietro. Premi e invitati restano.</p>')) return;
     fai(async () => {
-      await Promise.all(S.premi.flatMap(p => (S.voti[p.id] ?? []).map(v => D.togli(`natale_premi/${p.id}/voti/${v.id}`))));
+      // Prima si ferma il gioco, così nessuno vota mentre si cancella.
       await D.scrivi('natale_stato/partita', { fase: 'attesa' });
+      await Promise.all(S.premi.flatMap(p => (S.voti[p.id] ?? []).map(v => D.togli(`natale_premi/${p.id}/voti/${v.id}`))));
+      await Promise.all(S.posti.map(p => D.togli('natale_posti/' + p.id)));
+      avvisa('Tutto azzerato.');
     });
   },
   su(id) {
