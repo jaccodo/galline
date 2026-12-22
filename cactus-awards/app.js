@@ -78,21 +78,45 @@ function chiSei(titolo) {
 }
 function votoHtml(io) {
   if (S.mioVoto === undefined) return '';
-  if (S.mioVoto) return `<div class="fatto"><h2>Voto inviato</h2><p>Hai scelto <strong>${S.mioVoto.per === io ? 'te' : esc(nome(S.mioVoto.per))}</strong>.</p>${D.regia ? '' : '<p>Il prossimo premio comparirà qui da solo.</p>'}</div>`;
+  if (S.mioVoto) return `<div class="fatto"><h2>Voto inviato</h2><p>Hai scelto <strong>${S.mioVoto.per === io ? 'te' : esc(nome(S.mioVoto.per))}</strong>.</p>${D.regia ? '' : `<p>Il prossimo premio comparirà qui da solo.</p><p class="tue">${conMedaglie(mieMedaglie(io))} Finora hai vinto ${medaglie(mieMedaglie(io))}.</p>`}</div>`;
   return `<section class="blocco"><h2>A chi lo dai?</h2><div class="nomi">${S.persone.map(p =>
     `<button data-fa="scegli" data-id="${esc(p.id)}" aria-pressed="${S.scelta === p.id}">${esc(p.nome)}${p.id === io ? '<small>sei tu</small>' : ''}</button>`).join('')}</div></section>`;
 }
 const bottoneVoto = io => `<button class="forte" data-fa="vota" ${!S.scelta || S.occupato ? 'disabled' : ''}>${S.occupato ? 'Invio…' : !S.scelta ? 'Scegli un nome' : S.scelta === io ? 'Vota per te' : 'Vota per ' + esc(nome(S.scelta))}</button>`;
 
+/* ---------- medaglie ---------- */
+// Una medaglia a chi vince un premio (a pari merito, a tutti i primi). Le calcola la regia dai voti dei premi già chiusi
+// e le scrive nel premio in corso (natale_stato/partita.medaglie), così ognuno vede le sue.
+const MEDAGLIA = '<svg class="med" viewBox="0 0 24 30" aria-hidden="true"><path d="M7 0h4l3 9h-4zM17 0h-4l-3 9h4z" fill="#c92a3c"/><circle cx="12" cy="19" r="10" fill="#ffd166"/><circle cx="12" cy="19" r="6.5" fill="none" stroke="#e0a93a" stroke-width="2"/></svg>';
+const medaglie = n => n === 1 ? '1 medaglia' : n + ' medaglie';
+const mieMedaglie = io => S.stato.medaglie?.[io] ?? 0;
+function medagliere(chiusi) {
+  const m = {};
+  for (const p of S.premi.slice(0, chiusi)) {
+    const r = conta(p.id);
+    r.filter(x => x.n === r[0].n).forEach(x => m[x.id] = (m[x.id] ?? 0) + 1);
+  }
+  return m;
+}
+// Classifica: [{id, n}] dal più premiato; i primi (anche a pari merito) vincono il CACTUS AWARDS.
+const classifica = () => Object.entries(S.stato.medaglie ?? {}).map(([id, n]) => ({ id, n })).filter(x => x.n && S.persone.some(p => p.id === x.id))
+  .sort((a, b) => b.n - a.n || nome(a.id).localeCompare(nome(b.id)));
+const campioni = () => { const c = classifica(); return c.filter(x => x.n === c[0]?.n); };
+const conMedaglie = n => `<span class="medaglie">${MEDAGLIA}<b>${n}</b></span>`;
+
 /* ---------- giocatori ---------- */
 function disegnaGioca() {
   const io = mioPosto(), f = S.stato.fase;
-  $('gChi').textContent = io ? nome(io) : '';
+  metti($('gChi'), io ? esc(nome(io)) + (S.stato.fase !== 'attesa' ? ' ' + conMedaglie(mieMedaglie(io)) : '') : '');
   $('gNome').textContent = io ? 'CACTUS AWARDS' : 'Cactus Cafe';
   metti($('gFilo'), filo());
   metti($('gPremio'), io ? premioHtml() : '');
   let h;
-  if (f === 'fine') h = scena('Buon Natale!', 'Tutti i premi sono stati votati. Ora tocca alla premiazione.');
+  if (f === 'fine') {
+    const c = campioni(), tue = io ? mieMedaglie(io) : 0;
+    h = scena(c.length ? `Il CACTUS AWARDS va a ${c.map(x => esc(nome(x.id))).join(' e ')}!` : 'Buon Natale!',
+      c.length ? `${c.length > 1 ? 'Pari merito, con ' : 'Con '}${medaglie(c[0].n)}.${io ? ` Tu ne hai vinte ${tue}.` : ''} Buon Natale!` : 'Tutti i premi sono stati votati. Buon Natale!');
+  }
   else if (!io) h = '<h1 class="centro">CACTUS<br>AWARDS</h1>' + chiSei('Ciao! Chi sei?');
   else if (f === 'voto') h = votoHtml(io) + (S.mioVoto === null ? `<div class="fondo">${bottoneVoto(io)}</div>` : '');
   else h = scena(`Ci sei, ${esc(nome(io))}!`, 'Tieni il telefono a portata di mano: il primo premio comparirà qui.', '<p><button class="piano" data-fa="alzati">Non sei tu? Cambia nome</button></p>');
@@ -131,7 +155,18 @@ function disegnaRisultati(s) {
   });
   righe.forEach(e => e.remove());
 }
-const vincitoriHtml = () => `<section class="foglio"><h2>I vincitori</h2>${S.premi.map(p => {
+function medagliereHtml(titolo) {
+  const c = classifica();
+  return `<section class="foglio"><h2>${titolo}</h2>${c.length ? `<div class="classifica">${c.map(x =>
+    `<div class="${x.n === c[0].n ? 'primo' : ''}"><span>${esc(nome(x.id))}</span>${conMedaglie(x.n)}</div>`).join('')}</div>`
+    : '<p class="sotto">Ancora nessuna medaglia: la prima arriva quando chiudi questo premio.</p>'}</section>`;
+}
+function campioneHtml() {
+  const c = campioni();
+  return c.length ? `<section class="campione"><span>Il CACTUS AWARDS va a</span><h1>${c.map(x => esc(nome(x.id))).join(' e ')}</h1>
+    <p>${c.length > 1 ? 'Pari merito, con ' : 'Con '}${medaglie(c[0].n)} su ${S.stato.tot} premi</p></section>` : '';
+}
+const vincitoriHtml = () => campioneHtml() + medagliereHtml('Medagliere') + `<section class="foglio"><h2>Premio per premio</h2>${S.premi.map(p => {
   const r = conta(p.id), v = r.filter(x => x.n === r[0].n);
   return `<div class="vince"><span>${esc(p.titolo)}</span><strong>${v.length ? v.map(x => esc(nome(x.id))).join(', ') : 'Nessun voto'}</strong>
     ${v.length ? `<span class="sotto">${v.length > 1 ? 'Parità, ' : ''}${voti(v[0].n)} su ${S.voti[p.id].length}</span>` : ''}</div>`;
@@ -146,6 +181,7 @@ function disegnaRegia() {
     : `<p>Tu giochi come <strong>${esc(nome(io))}</strong>. <button class="piano" data-fa="alzati">Cambia</button></p>`);
   if (f === 'voto') disegnaRisultati(s);
   else metti($('rRisultati'), f === 'fine' ? vincitoriHtml() : '');
+  metti($('rMedagliere'), f === 'voto' ? medagliereHtml('Medagliere') : '');
 
   $('rPremi').hidden = !fermo; $('rLink').hidden = f === 'fine'; $('rInvitati').hidden = f === 'fine';
   if (fermo) metti($('rListaPremi'), S.premi.map((p, i) => `<div class="riga"><div><strong>${i + 1}. ${esc(p.titolo)}</strong><p>${esc(p.descrizione)}</p></div>
@@ -177,7 +213,7 @@ function disegna() {
 /* ---------- azioni ---------- */
 const vaiA = n => {
   const p = S.premi[n];
-  return D.scrivi('natale_stato/partita', { fase: 'voto', n, tot: S.premi.length, premioId: p.id, titolo: p.titolo, descrizione: p.descrizione });
+  return D.scrivi('natale_stato/partita', { fase: 'voto', n, tot: S.premi.length, premioId: p.id, titolo: p.titolo, descrizione: p.descrizione, medaglie: medagliere(n) });
 };
 const prossimoOrdine = l => l.length ? Math.max(...l.map(x => x.ordine ?? 0)) + 1 : 0;
 const AZIONI = {
@@ -211,12 +247,12 @@ const AZIONI = {
   async next() {
     const s = S.stato, m = mancano(), ultimo = s.n + 1 >= s.tot;
     if (m.length && !await chiedi(m.length === 1 ? 'Manca ancora un voto' : `Mancano ancora ${m.length} voti`, ultimo ? 'Chiudi comunque' : 'Vai avanti', `<p>Non hanno votato: ${m.map(p => esc(nome(p.id))).join(', ')}.</p>`)) return;
-    await fai(() => ultimo ? D.scrivi('natale_stato/partita', { fase: 'fine', n: s.n, tot: s.tot }) : vaiA(s.n + 1));
+    await fai(() => ultimo ? D.scrivi('natale_stato/partita', { fase: 'fine', n: s.n, tot: s.tot, medaglie: medagliere(s.tot) }) : vaiA(s.n + 1));
     scrollTo({ top: 0, behavior: 'smooth' });
   },
   indietro() { fai(() => vaiA(S.stato.n - 1)); },
   async azzera() {
-    if (!await chiedi('Azzerare tutto?', 'Azzera', '<p>Si cancellano tutti i voti e ognuno deve riscegliere il suo nome, te compreso. Non si può tornare indietro. Premi e invitati restano.</p>')) return;
+    if (!await chiedi('Azzerare tutto?', 'Azzera', '<p>Si cancellano tutti i voti e le medaglie, e ognuno deve riscegliere il suo nome, te compreso. Non si può tornare indietro. Premi e invitati restano.</p>')) return;
     fai(async () => {
       // Prima si ferma il gioco, così nessuno vota mentre si cancella.
       await D.scrivi('natale_stato/partita', { fase: 'attesa' });

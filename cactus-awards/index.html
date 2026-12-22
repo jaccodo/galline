@@ -96,6 +96,19 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .vince{display:grid;gap:2px;border-top:1px solid #dbe8e4;padding-top:12px}.vince:first-of-type{border:0;padding:0}
 .vince strong{font:800 24px/1.15 Solway,Rockwell,serif;color:var(--rosso)}
 
+/* medaglie */
+.med{width:20px;height:25px;flex:none}
+.medaglie{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;font:800 18px Solway,Rockwell,serif}
+.medaglie b{color:inherit}
+#gChi{display:flex;align-items:center;gap:8px}
+#gChi .medaglie{background:var(--scuro);color:var(--luce);border-radius:99px;padding:3px 10px 3px 6px;animation:cala .6s}
+.tue{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:700;margin-top:6px}
+.classifica{display:grid;gap:6px}
+.classifica>div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #dbe8e4;padding-top:6px;font-weight:700}
+.classifica>div:first-child{border:0;padding:0}
+.classifica .primo{color:var(--rosso);font-size:20px}
+.campione{background:var(--luce);color:var(--notte);border-radius:22px;padding:24px 20px;text-align:center;display:grid;gap:6px}
+.campione span{font-weight:700}.campione h1{color:var(--rosso)}
 dialog{border:0;border-radius:20px;padding:22px;width:min(92vw,440px);color:var(--notte)}
 dialog::backdrop{background:#00261fcc}
 dialog .due{display:flex;flex-direction:row-reverse;gap:10px;margin-top:8px}dialog .due button{flex:1}
@@ -120,6 +133,7 @@ dialog .vuoto{background:#e3eeeb;color:var(--notte)}dialog .forte{background:var
   <div id="rPremio"></div>
   <div id="rVoto" class="blocco"></div>
   <div id="rRisultati"></div>
+  <div id="rMedagliere"></div>
   <section class="foglio" id="rPremi">
     <h2>Premi</h2>
     <div id="rListaPremi"></div>
